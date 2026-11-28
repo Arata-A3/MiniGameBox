@@ -4,7 +4,6 @@
 const Hilo = (() => {
     const BETS = [1, 5, 10, 25];
     const EDGE = 0.94;          // 配当 = EDGE ÷ 当たる確率（店の取り分 6%）
-    const ARM_STREAK = 4;       // この回数続けて当てると「つよいアーム」
     const RANKS = ['', 'A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
     const SUITS = ['spade', 'heart', 'diamond', 'club'];
     const SUIT_PATHS = {
@@ -19,13 +18,13 @@ const Hilo = (() => {
     function suitSvg(s) {
         return `<svg class="suit" viewBox="0 0 24 24" aria-hidden="true"><path d="${SUIT_PATHS[s]}" fill="currentColor"/></svg>`;
     }
-    function cardHtml(c, peek = false) {
+    function cardHtml(c) {
         if (!c) return '';
         const red = c.s === 'heart' || c.s === 'diamond';
-        return `<div class="card-face ${red ? 'red' : ''} ${peek ? 'peek' : ''}"><span class="rank">${RANKS[c.r]}</span>${suitSvg(c.s)}</div>`;
+        return `<div class="card-face ${red ? 'red' : ''}"><span class="rank">${RANKS[c.r]}</span>${suitSvg(c.s)}</div>`;
     }
     function st() { return game.hilo; }
-    function newState() { return { phase: 'bet', bet: 5, deck: [], current: null, pot: 0, streak: 0, armGiven: false, peeked: false, last: null, msg: '賭けるメダルを選んで、はじめる' }; }
+    function newState() { return { phase: 'bet', bet: 5, deck: [], current: null, pot: 0, streak: 0, last: null, msg: '賭けるメダルを選んで、はじめる' }; }
 
     function counts() {
         const s = st(), cur = s.current.r;
@@ -58,7 +57,7 @@ const Hilo = (() => {
         <div class="panel">
             <h3 class="sub">山に残っているカード</h3>
             <div id="hilo-remain" class="remain-grid"></div>
-            <p class="hint">同じ数のカードが出たら引き分け（そのまま続く）。${ARM_STREAK} 連続で当てると「つよいアーム」（クレーンで使える）がもらえる。</p>
+            <p class="hint">同じ数のカードが出たら引き分け（そのまま続く）。残りのカードを見て、上と下のどちらが出やすいか考えよう。</p>
         </div>`;
         el = {
             cur: root.querySelector('#hilo-cur'), next: root.querySelector('#hilo-next'),
@@ -73,9 +72,7 @@ const Hilo = (() => {
         const s = st();
         el.cur.innerHTML = s.current ? cardHtml(s.current) : '';
         el.cur.classList.toggle('empty', !s.current);
-        if (s.phase === 'play' && s.peeked && s.deck.length) {
-            el.next.className = 'card'; el.next.innerHTML = cardHtml(s.deck[s.deck.length - 1], true);
-        } else if (s.phase === 'result' && s.last) {
+        if (s.phase === 'result' && s.last) {
             el.next.className = 'card'; el.next.innerHTML = cardHtml(s.last);
         } else { el.next.className = 'card back'; el.next.innerHTML = ''; }
         el.bet.textContent = s.phase === 'bet' ? s.bet : s.bet;
@@ -94,10 +91,7 @@ const Hilo = (() => {
                 <button class="btn big" data-act="hi" ${fh ? '' : 'disabled'}>${icon('up')} 上<small>${fh ? '×' + fh.toFixed(2) : '残りなし'}</small></button>
                 <button class="btn big" data-act="lo" ${fl ? '' : 'disabled'}>${icon('down')} 下<small>${fl ? '×' + fl.toFixed(2) : '残りなし'}</small></button>
             </div>`;
-            html += `<div class="row2">
-                <button class="btn" data-act="cash" ${s.streak > 0 ? '' : 'disabled'}>${icon('check')} 降りる<small>${Math.floor(s.pot)} 枚もらう</small></button>
-                <button class="btn item" data-act="peek" ${game.items.glasses > 0 && !s.peeked ? '' : 'disabled'}>${icon('glasses')} のぞく<small>のぞき眼鏡 ${game.items.glasses}</small></button>
-            </div>`;
+            html += `<button class="btn wide" data-act="cash" ${s.streak > 0 ? '' : 'disabled'}>${icon('check')} 降りる（${Math.floor(s.pot)} 枚もらう）</button>`;
         }
         el.actions.innerHTML = html;
         renderRemain();
@@ -125,9 +119,6 @@ const Hilo = (() => {
         else if (act === 'start') startRound();
         else if (act === 'hi' || act === 'lo') guess(act);
         else if (act === 'cash') cashOut();
-        else if (act === 'peek') {
-            if (useItem('glasses')) { s.peeked = true; s.msg = 'のぞき眼鏡で、次のカードが見えた'; render(); saveGame(); }
-        }
     }
 
     function startRound() {
@@ -138,8 +129,9 @@ const Hilo = (() => {
         shuffle(deck);
         s.deck = deck;
         s.current = deck.pop();
-        s.pot = s.bet; s.streak = 0; s.armGiven = false; s.peeked = false; s.last = null;
+        s.pot = s.bet; s.streak = 0; s.last = null;
         s.phase = 'play';
+        addPop('hilo');
         s.msg = '次は上？下？ 数字の横は当たったときの倍率';
         render(); saveGame();
     }
@@ -151,7 +143,6 @@ const Hilo = (() => {
         if (!f) return;
         const next = s.deck.pop();
         const prev = s.current;
-        s.peeked = false;
         busy = true;
         el.next.className = 'card flip'; el.next.innerHTML = cardHtml(next);
         setTimeout(() => {
@@ -161,7 +152,6 @@ const Hilo = (() => {
             } else if ((next.r > prev.r) === (dir === 'hi')) {
                 s.pot *= f; s.streak++; s.current = next;
                 s.msg = `当たり！ ${s.streak} 連続。配当は ${Math.floor(s.pot)} 枚`;
-                if (s.streak >= ARM_STREAK && !s.armGiven) { s.armGiven = true; addItem('arm'); }
             } else {
                 s.msg = `はずれ…（${RANKS[next.r]} だった）。${Math.floor(s.pot)} 枚の配当はなくなった`;
                 s.phase = 'result'; s.last = next; s.current = prev; s.pot = 0;
