@@ -1,0 +1,16 @@
+{
+  "name": "ミニゲームボックス",
+  "short_name": "ミニゲームボックス",
+  "description": "スマホのブラウザで遊べる、小さなゲームセンター",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#12101c",
+  "theme_color": "#12101c",
+  "lang": "ja",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
