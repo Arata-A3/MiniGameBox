@@ -1,7 +1,7 @@
 // 共通: 版・セーブ・アイコン・メダル・人気（店の改装）・画面の切り替え
 'use strict';
 
-const APP_VERSION = '0.3';
+const APP_VERSION = '0.4';
 const SAVE_KEY = 'minigamebox_save';
 const SAVE_VERSION = 2;
 
