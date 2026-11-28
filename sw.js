@@ -1,5 +1,5 @@
 // ページ類はネットワーク優先（ブラウザの保存分も使わない）。通信できないときだけ保存分を返す。
-const CACHE = 'minigamebox-v2';
+const CACHE = 'minigamebox-v3';
 const FILES = ['./', 'index.html', 'css/style.css', 'js/core.js', 'js/hilo.js', 'js/treasure.js', 'js/pusher.js', 'js/crane.js', 'js/app.js', 'version.json', 'icon.svg', 'manifest.webmanifest'];
 
 self.addEventListener('install', (e) => {
