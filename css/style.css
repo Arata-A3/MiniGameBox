@@ -116,18 +116,46 @@ main { flex: 1; }
 .m-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
 .tag { display: inline-flex; align-items: center; gap: 3px; font-size: 11.5px; padding: 2px 7px; border-radius: 999px; background: var(--panel2); }
 .tag .ic { width: 14px; height: 14px; vertical-align: 0; }
-.tag.gives { color: var(--cyan); }
-.tag.uses { color: var(--pink); }
-.items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.item-row { display: flex; gap: 10px; align-items: flex-start; }
-.item-row.none { opacity: .55; }
-.i-icon { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 10px; background: var(--panel2); color: var(--cyan); flex: none; }
-.i-body small { color: var(--muted); }
-.i-n { font-variant-numeric: tabular-nums; }
 .shelf { display: flex; flex-wrap: wrap; gap: 10px; }
 .plush { display: flex; flex-direction: column; align-items: center; font-size: 12px; gap: 2px; }
 .plush .ic { width: 44px; height: 44px; }
 .pickup p { margin: 0 0 8px; }
+
+/* 店の絵と人気 */
+.shop { padding: 0; overflow: hidden; }
+.shop-scene { display: block; width: 100%; height: auto; }
+.shop-scene .ic { width: 24px; height: 24px; }
+.shop-info { padding: 10px 12px 12px; }
+.shop-info .hint { margin: 6px 0 0; }
+.pbar { height: 6px; border-radius: 99px; background: var(--panel2); overflow: hidden; margin-top: 6px; }
+.pbar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--pink), var(--gold)); }
+.m-top { display: flex; justify-content: space-between; align-items: flex-start; width: 100%; }
+.m-lv { font-size: 12px; font-weight: 800; padding: 2px 8px; border-radius: 99px; background: var(--panel2); color: var(--muted); }
+.m-pop { font-size: 11.5px; color: var(--muted); margin-top: 4px; }
+.machine { position: relative; overflow: hidden; width: 100%; }
+.m-body { width: 100%; }
+/* 台の Lv（ホームのカード） */
+.machine.lv-2, .machine.lv-3, .machine.lv-4, .machine.lv-5 { border-top: 4px solid var(--pink); }
+.machine.lv-2 .m-lv, .machine.lv-3 .m-lv { background: var(--pink); color: #fff; }
+.machine.lv-3::before, .machine.lv-4::before, .machine.lv-5::before {
+    content: ""; position: absolute; left: 8px; right: 8px; top: 4px; height: 6px;
+    background: radial-gradient(circle, var(--gold) 2px, transparent 2.5px) 0 0 / 12px 6px repeat-x;
+}
+.machine.lv-4, .machine.lv-5 { border: 2px solid var(--gold); border-top-width: 4px; }
+.machine.lv-4 .m-lv, .machine.lv-5 .m-lv { background: var(--gold); color: #2a1e00; }
+.machine.lv-5 { animation: shine 2.4s ease-in-out infinite; }
+@keyframes shine { 50% { box-shadow: 0 0 18px rgba(255, 204, 51, .45); } }
+/* 台の Lv（ゲームの画面） */
+.screen[data-lv] > .panel:first-child { position: relative; }
+.screen[data-lv="2"] > .panel:first-child, .screen[data-lv="3"] > .panel:first-child { border-top: 4px solid var(--pink); }
+.screen[data-lv="3"] > .panel:first-child::before, .screen[data-lv="4"] > .panel:first-child::before, .screen[data-lv="5"] > .panel:first-child::before {
+    content: ""; position: absolute; left: 12px; right: 12px; top: -1px; height: 6px;
+    background: radial-gradient(circle, var(--gold) 2px, transparent 2.5px) 0 0 / 12px 6px repeat-x;
+}
+.screen[data-lv="4"] > .panel:first-child, .screen[data-lv="5"] > .panel:first-child { border: 2px solid var(--gold); border-top-width: 4px; }
+.screen[data-lv="5"] > .panel:first-child { animation: shine 2.4s ease-in-out infinite; }
+.screen[data-lv="4"] .card.back, .screen[data-lv="5"] .card.back { background: repeating-linear-gradient(45deg, #c98a00 0 8px, #e0a800 8px 16px); border-color: #8a6200; }
+.screen[data-lv="4"] .cell:not(.open):not(.trap), .screen[data-lv="5"] .cell:not(.open):not(.trap) { background: linear-gradient(160deg, #a87d3e, #7c5a28); border-color: #e0a800; }
 
 /* ---------- ハイ＆ロー ---------- */
 .hilo-cards { display: flex; justify-content: center; gap: 24px; }
@@ -222,5 +250,5 @@ main { flex: 1; }
     .topbar { position: static; }
 }
 @media (prefers-reduced-motion: reduce) {
-    .medals.gain, .card.flip, .toast { animation: none; }
+    .medals.gain, .card.flip, .toast, .machine.lv-5, .screen[data-lv="5"] > .panel:first-child { animation: none; }
 }

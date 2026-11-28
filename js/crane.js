@@ -1,5 +1,5 @@
 // クレーン: 横と奥を 1 回ずつ決めて景品をつかむ。重いところ（頭）の真上ほど持ち上がりやすい。
-// 落ちた景品は少しずつ取り出し口に近づくので、何回かかけて寄せていく。
+// 落ちた景品は少しずつ取り出し口に近づくので、何回かかけて寄せていく。取った景品は景品棚に飾る。
 'use strict';
 
 const Crane = (() => {
@@ -10,10 +10,9 @@ const Crane = (() => {
     const SPEED = 60;                // 横・奥へ動く速さ（/秒）。ゆっくりにして狙いやすく
     const TRAVEL = 140;              // つかんだあと戻る速さ
     const REACH = 28;                // これより重心から離れると、ほとんどつかめない
-    const GRIP = 0.45, GRIP_STRONG = 0.9;
+    const GRIP = 0.45;
     const LIFT_MIN = 0.35;           // ふつうのアームで持ち上がる近さ（1 = 真上）
     const PRIZE_COUNT = 5, REFILL_BELOW = 3;
-    const BALL_RATE = 0.3;           // 補充される景品のうち大当たり玉の割合
     const BODY_R = 26;
 
     let el = {}, ctx = null;
@@ -23,14 +22,13 @@ const Crane = (() => {
 
     function st() { return game.crane; }
     function comOf(p) {
-        if (p.k === 'ball') return { x: p.x, y: p.y };
         return { x: p.x + Math.cos(p.a) * 9, y: p.y + Math.sin(p.a) * 9 };  // 頭のほうに寄っている
     }
     function inChute(x, y) { return x >= CHUTE.x && x <= CHUTE.x + CHUTE.w && y >= CHUTE.y && y <= CHUTE.y + CHUTE.h; }
 
     function spawnPrize(list) {
         const kinds = Object.keys(PLUSH);
-        const k = Math.random() < BALL_RATE ? 'ball' : kinds[Math.floor(Math.random() * kinds.length)];
+        const k = kinds[Math.floor(Math.random() * kinds.length)];
         for (let tries = 0; tries < 60; tries++) {
             const x = rand(30, W - 30), y = rand(30, D - 30);
             if (x < CHUTE.x + CHUTE.w + 30 && y > CHUTE.y - 30) continue;
@@ -40,7 +38,7 @@ const Crane = (() => {
         }
     }
     function newState() {
-        const s = { prizes: [], phase: 'idle', cx: HOME.x, cy: HOME.y, strong: false, useArm: false, plays: 0, msg: `${FEE} 枚で 1 回。まず横、次に奥。ボタンを押している間だけ動く` };
+        const s = { prizes: [], phase: 'idle', cx: HOME.x, cy: HOME.y, plays: 0, msg: `${FEE} 枚で 1 回。まず横、次に奥。ボタンを押している間だけ動く` };
         for (let i = 0; i < PRIZE_COUNT; i++) spawnPrize(s.prizes);
         return s;
     }
@@ -64,7 +62,7 @@ const Crane = (() => {
             </div>
             <div id="cr-actions" class="actions"></div>
         </div>
-        <div class="panel"><p class="hint">ぬいぐるみは頭のほうが重い。重いところの真上ほど持ち上がりやすい。途中で落ちても、取り出し口に近づく。大当たり玉はメダル落としで使える。</p></div>`;
+        <div class="panel"><p class="hint">ぬいぐるみは頭のほうが重い。重いところの真上ほど持ち上がりやすい。途中で落ちても、取り出し口に近づく。取ったぬいぐるみはホームの景品棚に飾られる。</p></div>`;
         el = { canvas: root.querySelector('#cr-canvas'), msg: root.querySelector('#cr-msg'), actions: root.querySelector('#cr-actions'), x: root.querySelector('#cr-x'), y: root.querySelector('#cr-y') };
         btnX = holdButton(el.x, () => { if (st().phase === 'x') moving = true; }, () => { if (st().phase === 'x' && moving) { moving = false; st().phase = 'y'; render(); } });
         btnY = holdButton(el.y, () => { if (st().phase === 'y') moving = true; }, () => { if (st().phase === 'y' && moving) { moving = false; startGrab(); } });
@@ -73,7 +71,6 @@ const Crane = (() => {
             if (!b || b.disabled) return;
             const s = st();
             if (b.dataset.act === 'insert') insert();
-            else if (b.dataset.act === 'arm') { s.useArm = !s.useArm; render(); }
         });
     }
 
@@ -81,10 +78,9 @@ const Crane = (() => {
         const s = st();
         if (s.phase !== 'idle') return;
         if (!spendMedals(FEE)) return;
-        s.strong = false;
-        if (s.useArm && useItem('arm')) { s.strong = true; s.useArm = false; }
         s.phase = 'x'; s.cx = HOME.x; s.cy = HOME.y; s.plays++;
-        s.msg = s.strong ? 'つよいアーム！ 「横へ」を押している間、右へ動く' : '「横へ」を押している間、右へ動く。離したら止まる';
+        addPop('crane');
+        s.msg = '「横へ」を押している間、右へ動く。離したら止まる';
         render(); saveGame();
     }
 
@@ -97,9 +93,8 @@ const Crane = (() => {
         const out = { kind: 'miss', prize: best, d: bd };
         if (best && bd <= REACH) {
             const q = 1 - bd / REACH;
-            let grip = s.strong ? GRIP_STRONG : GRIP;
-            if (best.k === 'ball') grip *= 0.65;  // 玉はすべりやすい
-            const lifts = s.strong ? q > 0.05 : q > LIFT_MIN;
+            const grip = GRIP;
+            const lifts = q > LIFT_MIN;
             if (!lifts) out.kind = 'tilt';
             else if (Math.random() < grip * (0.35 + 0.65 * q)) out.kind = 'get';
             else { out.kind = 'slip'; out.f = rand(0.1, 0.9); }
@@ -154,13 +149,12 @@ const Crane = (() => {
         } else s.msg = 'つかめなかった…';
         if (got) {
             s.prizes.splice(s.prizes.indexOf(p), 1);
-            if (p.k === 'ball') addItem('ball');
-            else { game.shelf[p.k]++; toast(`${plushIcon(p.k)} <b>${PLUSH[p.k].name}</b> のぬいぐるみを取った！ 景品棚に飾った`, 3200); }
+            game.shelf[p.k]++; toast(`${plushIcon(p.k)} <b>${PLUSH[p.k].name}</b> のぬいぐるみを取った！ 景品棚に飾った`, 3200);
             s.msg = '取れた！';
         }
         settle();
         refill();
-        s.phase = 'idle'; s.cx = HOME.x; s.cy = HOME.y; s.strong = false;
+        s.phase = 'idle'; s.cx = HOME.x; s.cy = HOME.y;
         render(); saveGame();
     }
     // 景品が重ならないように少し押し合う
@@ -178,8 +172,7 @@ const Crane = (() => {
             const c = comOf(p);
             if (inChute(c.x, c.y)) {
                 ps.splice(ps.indexOf(p), 1);
-                if (p.k === 'ball') addItem('ball');
-                else { game.shelf[p.k]++; toast(`${plushIcon(p.k)} <b>${PLUSH[p.k].name}</b> が取り出し口に落ちた！`, 3200); }
+                game.shelf[p.k]++; toast(`${plushIcon(p.k)} <b>${PLUSH[p.k].name}</b> が取り出し口に落ちた！`, 3200);
             }
         });
     }
@@ -192,7 +185,6 @@ const Crane = (() => {
         el.y.disabled = s.phase !== 'y';
         let a = '';
         if (s.phase === 'idle') {
-            if (game.items.arm > 0) a += `<button class="btn item toggle wide" data-act="arm" aria-pressed="${!!s.useArm}">${icon('arm')} つよいアームを使う（残り ${game.items.arm}）<small>1 回だけ、つかむ力が強くなる</small></button>`;
             a += `<button class="btn primary wide" data-act="insert" ${game.medals < FEE ? 'disabled' : ''}>${medalIcon()} ${FEE} 枚入れる</button>`;
         }
         el.actions.innerHTML = a;
@@ -218,7 +210,15 @@ const Crane = (() => {
         ctx.clearRect(0, 0, VW, VH);
         ctx.save(); ctx.translate(PAD, PAD);
         // 箱
-        ctx.fillStyle = '#7c6fd6'; ctx.fillRect(-PAD, -PAD, VW, VH);
+        const mlv = machineLv('crane');
+        ctx.fillStyle = ['#5b5670', '#7c6fd6', '#d8336b', '#e0a800', '#ffcc33'][mlv - 1]; ctx.fillRect(-PAD, -PAD, VW, VH);
+        if (mlv >= 3) {
+            const blink = mlv >= 5 ? Math.floor(performance.now() / 330) % 2 : 0;
+            for (let x = 4, k = 0; x < W; x += 16, k++) {
+                ctx.fillStyle = (k + blink) % 2 ? '#ff5c8a' : '#fff3b0';
+                ctx.beginPath(); ctx.arc(x, -PAD / 2, 2.2, 0, Math.PI * 2); ctx.arc(x, D + PAD / 2, 2.2, 0, Math.PI * 2); ctx.fill();
+            }
+        }
         const g = ctx.createLinearGradient(0, 0, 0, D);
         g.addColorStop(0, '#2e2a52'); g.addColorStop(1, '#433c78');
         ctx.fillStyle = g; ctx.fillRect(0, 0, W, D);
@@ -255,14 +255,6 @@ const Crane = (() => {
     }
     function drawPrize(p, scale) {
         ctx.save(); ctx.translate(p.x, p.y); ctx.scale(scale, scale);
-        if (p.k === 'ball') {
-            const g = ctx.createRadialGradient(-5, -6, 2, 0, 0, 20);
-            g.addColorStop(0, '#ff9ab8'); g.addColorStop(1, '#d81b4f');
-            ctx.beginPath(); ctx.arc(0, 0, 20, 0, Math.PI * 2); ctx.fillStyle = g; ctx.fill();
-            ctx.fillStyle = '#fff3b0'; ctx.font = 'bold 15px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-            ctx.fillText('当', 0, 1); ctx.textBaseline = 'alphabetic';
-            ctx.restore(); return;
-        }
         const c = PLUSH[p.k].color;
         ctx.rotate(p.a);
         ctx.fillStyle = c; ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 1.5;
@@ -295,7 +287,7 @@ const Crane = (() => {
     function enter() {
         if (!st() || !Array.isArray(st().prizes)) game.crane = newState();
         const s = st();
-        s.prizes = s.prizes.filter(p => p && Number.isFinite(p.x) && Number.isFinite(p.y) && (p.k === 'ball' || PLUSH[p.k]));
+        s.prizes = s.prizes.filter(p => p && Number.isFinite(p.x) && Number.isFinite(p.y) && PLUSH[p.k]);
         if (!Number.isFinite(p_num(s.cx))) s.cx = HOME.x;
         if (!Number.isFinite(p_num(s.cy))) s.cy = HOME.y;
         if (s.phase === 'anim') s.phase = 'idle';   // 途中で閉じた場合（結果は閉じたときに反映済み）

@@ -9,7 +9,7 @@ const Treasure = (() => {
     let el = {};
 
     function st() { return game.treasure; }
-    function newState() { return { phase: 'ready', cells: [], generated: false, loot: 0, chest: false, flagMode: false, useMap: game.items.map > 0, msg: `${FEE} 枚で 1 回。罠を踏むと、その回に集めた宝は全部なくなる` }; }
+    function newState() { return { phase: 'ready', cells: [], generated: false, loot: 0, flagMode: false, msg: `${FEE} 枚で 1 回。罠を踏むと、その回に集めた宝は全部なくなる` }; }
     function idx(x, y) { return y * COLS + x; }
     function neighbors(i) {
         const x = i % COLS, y = Math.floor(i / COLS), out = [];
@@ -26,7 +26,7 @@ const Treasure = (() => {
         root.innerHTML = `
         <div class="panel">
             <div class="tr-top">
-                <div><span class="lbl">集めた宝</span><b id="tr-loot">0</b> 枚分<span id="tr-chest"></span></div>
+                <div><span class="lbl">集めた宝</span><b id="tr-loot">0</b> 枚分</div>
                 <button id="tr-flag" class="btn small toggle" aria-pressed="false">${icon('flag')} 旗</button>
             </div>
             <div id="tr-grid" class="tr-grid" style="--cols:${COLS}"></div>
@@ -34,9 +34,9 @@ const Treasure = (() => {
             <div id="tr-actions" class="actions"></div>
         </div>
         <div class="panel">
-            <p class="hint">数字は、まわり 8 マスにある罠の数。「旗」を押してからマスを押すと、罠だと思うマスに印を付けられる（パソコンは右クリックでも）。宝箱には「のぞき眼鏡」（ハイ＆ローで使える）が入っている。</p>
+            <p class="hint">数字は、まわり 8 マスにある罠の数。「旗」を押してからマスを押すと、罠だと思うマスに印を付けられる（パソコンは右クリックでも）。罠以外を全部開けると、おまけ ${CLEAR_BONUS} 枚。</p>
         </div>`;
-        el = { grid: root.querySelector('#tr-grid'), loot: root.querySelector('#tr-loot'), chest: root.querySelector('#tr-chest'), msg: root.querySelector('#tr-msg'), actions: root.querySelector('#tr-actions'), flag: root.querySelector('#tr-flag') };
+        el = { grid: root.querySelector('#tr-grid'), loot: root.querySelector('#tr-loot'), msg: root.querySelector('#tr-msg'), actions: root.querySelector('#tr-actions'), flag: root.querySelector('#tr-flag') };
         el.grid.addEventListener('click', (e) => { const c = e.target.closest('.cell'); if (c) onCell(Number(c.dataset.i), false); });
         el.grid.addEventListener('contextmenu', (e) => { e.preventDefault(); const c = e.target.closest('.cell'); if (c) onCell(Number(c.dataset.i), true); });
         el.flag.addEventListener('click', () => { const s = st(); s.flagMode = !s.flagMode; render(); });
@@ -49,14 +49,13 @@ const Treasure = (() => {
         const s = st();
         if (b.dataset.act === 'start') startRound();
         else if (b.dataset.act === 'cash') cashOut(false);
-        else if (b.dataset.act === 'map') { s.useMap = !s.useMap; render(); }
     }
 
     function startRound() {
         const s = st();
         if (!spendMedals(FEE)) return;
-        const useMap = s.useMap && game.items.map > 0;
-        game.treasure = { phase: 'play', cells: Array.from({ length: COLS * ROWS }, () => ({ trap: false, gem: 0, chest: false, open: false, flag: false, known: false })), generated: false, loot: 0, chest: false, flagMode: false, useMap, msg: 'どこか 1 マス開けてみよう（最初の 1 マスとそのまわりに罠はない）' };
+        game.treasure = { phase: 'play', cells: Array.from({ length: COLS * ROWS }, () => ({ trap: false, gem: 0, open: false, flag: false })), generated: false, loot: 0, flagMode: false, msg: 'どこか 1 マス開けてみよう（最初の 1 マスとそのまわりに罠はない）' };
+        addPop('treasure');
         render(); saveGame();
     }
 
@@ -68,13 +67,7 @@ const Treasure = (() => {
         pool.slice(0, TRAPS).forEach(i => s.cells[i].trap = true);
         const rest = shuffle([...Array(COLS * ROWS).keys()].filter(i => !s.cells[i].trap && i !== first));
         GEMS.forEach((v, k) => s.cells[rest[k]].gem = v);
-        s.cells[rest[GEMS.length]].chest = true;
         s.generated = true;
-        if (s.useMap && useItem('map')) {
-            const traps = s.cells.map((c, i) => c.trap ? i : -1).filter(i => i >= 0);
-            const t = traps[Math.floor(Math.random() * traps.length)];
-            s.cells[t].known = true; s.cells[t].flag = true;
-        }
     }
     function count(i) { return neighbors(i).filter(n => st().cells[n].trap).length; }
 
@@ -83,14 +76,14 @@ const Treasure = (() => {
         if (s.phase !== 'play') return;
         const c = s.cells[i];
         if (c.open) return;
-        if (flagClick || s.flagMode) { if (!c.known) c.flag = !c.flag; render(); return; }
+        if (flagClick || s.flagMode) { c.flag = !c.flag; render(); return; }
         if (c.flag) return;
         if (!s.generated) generate(i);
         if (c.trap) {
             c.open = true;
             s.phase = 'over';
-            s.msg = `罠を踏んだ…。集めた ${s.loot} 枚分の宝${s.chest ? 'と宝箱' : ''}はなくなった`;
-            s.loot = 0; s.chest = false;
+            s.msg = `罠を踏んだ…。集めた ${s.loot} 枚分の宝はなくなった`;
+            s.loot = 0;
             render(); saveGame(); return;
         }
         openFlood(i);
@@ -107,7 +100,6 @@ const Treasure = (() => {
             if (c.open || c.trap) continue;
             c.open = true; c.flag = false;
             if (c.gem) s.loot += c.gem;
-            if (c.chest) s.chest = true;
             if (count(i) === 0) neighbors(i).forEach(n => { if (!s.cells[n].open) stack.push(n); });
         }
     }
@@ -115,10 +107,8 @@ const Treasure = (() => {
     function cashOut(cleared) {
         const s = st();
         addMedals(s.loot);
-        if (s.chest) addItem('glasses');
-        s.msg = cleared ? `全部開けた！ おまけ込みで ${s.loot} 枚もらった` : `引き上げて ${s.loot} 枚もらった${s.chest ? '（宝箱も）' : ''}`;
-        s.phase = 'over'; s.loot = 0; s.chest = false;
-        s.cells.forEach(c => { if (c.trap) c.known = true; });
+        s.msg = cleared ? `全部開けた！ おまけ込みで ${s.loot} 枚もらった` : `引き上げて ${s.loot} 枚もらった`;
+        s.phase = 'over'; s.loot = 0;
         render(); saveGame();
     }
 
@@ -126,7 +116,6 @@ const Treasure = (() => {
         if (!st()) game.treasure = newState();
         const s = st();
         el.loot.textContent = s.loot;
-        el.chest.innerHTML = s.chest ? ` ＋ ${icon('chest')} 宝箱` : '';
         el.flag.setAttribute('aria-pressed', String(!!s.flagMode));
         el.flag.disabled = s.phase !== 'play';
         el.msg.innerHTML = s.msg || '';
@@ -143,11 +132,10 @@ const Treasure = (() => {
                 cls += ' open';
                 const k = count(i);
                 if (c.gem) inner = `<span class="gem">${icon('gem')}<i>${c.gem}</i></span>`;
-                else if (c.chest) inner = icon('chest');
                 else if (k) inner = `<span class="num n${k}">${k}</span>`;
-                if ((c.gem || c.chest) && k) inner += `<span class="num corner n${k}">${k}</span>`;
+                if (c.gem && k) inner += `<span class="num corner n${k}">${k}</span>`;
             } else if (showAll && c.trap) { cls += ' trap'; inner = icon('bomb'); }
-            else if (c.flag) { cls += c.known ? ' flag known' : ' flag'; inner = icon(c.known ? 'map' : 'flag'); }
+            else if (c.flag) { cls += ' flag'; inner = icon('flag'); }
             html += `<button class="${cls}" data-i="${i}" ${s.phase !== 'play' ? 'tabindex="-1"' : ''}>${inner}</button>`;
         }
         el.grid.innerHTML = html;
@@ -155,9 +143,8 @@ const Treasure = (() => {
         // ボタン
         let a = '';
         if (s.phase === 'play') {
-            a += `<button class="btn primary wide" data-act="cash" ${s.generated ? '' : 'disabled'}>${icon('check')} 引き上げる（${s.loot} 枚${s.chest ? '＋宝箱' : ''}）</button>`;
+            a += `<button class="btn primary wide" data-act="cash" ${s.generated ? '' : 'disabled'}>${icon('check')} 引き上げる（${s.loot} 枚）</button>`;
         } else {
-            if (game.items.map > 0) a += `<button class="btn item toggle wide" data-act="map" aria-pressed="${!!s.useMap}">${icon('map')} 宝の地図を使う（残り ${game.items.map}）<small>罠を 1 つ教えてくれる</small></button>`;
             a += `<button class="btn primary wide" data-act="start" ${game.medals < FEE ? 'disabled' : ''}>${medalIcon()} ${FEE} 枚で${s.phase === 'over' ? 'もう一度' : 'はじめる'}</button>`;
         }
         el.actions.innerHTML = a;

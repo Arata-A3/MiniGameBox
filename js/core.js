@@ -1,16 +1,19 @@
-// 共通: 版・セーブ・アイコン・メダル・道具・画面の切り替え
+// 共通: 版・セーブ・アイコン・メダル・人気（店の改装）・画面の切り替え
 'use strict';
 
-const APP_VERSION = '0.1';
+const APP_VERSION = '0.2';
 const SAVE_KEY = 'minigamebox_save';
-const SAVE_VERSION = 1;
+const SAVE_VERSION = 2;
 
-// 道具: どのゲームで手に入り、どのゲームで効くか（ゲーム同士の絡み）
-const ITEMS = {
-    map: { name: '宝の地図', icon: 'map', from: 'メダル落とし', use: '宝さがしで、罠を 1 つ教えてくれる' },
-    glasses: { name: 'のぞき眼鏡', icon: 'glasses', from: '宝さがし', use: 'ハイ＆ローで、次のカードを 1 回のぞける' },
-    arm: { name: 'つよいアーム', icon: 'arm', from: 'ハイ＆ロー（4 連続で当てる）', use: 'クレーンで、1 回だけつかむ力が強くなる' },
-    ball: { name: '大当たり玉', icon: 'ball', from: 'クレーン', use: 'メダル落としに入れ、押し出すとメダル 50 枚' },
+const MACHINE_NAMES = { pusher: 'メダル落とし', treasure: '宝さがし', hilo: 'ハイ＆ロー', crane: 'クレーン' };
+
+// 人気: 遊ぶだけで、遊んだ台の人気が上がる（勝ち負けは関係ない）。
+// 台の人気でその台の見た目が、全部の台の人気の合計で店全体の見た目が豪華になる。
+const POP = {
+    machine: [0, 5, 15, 30, 60],   // 台の Lv.1〜5 になる人気
+    machineText: ['', '看板が付いた', '電飾が付いた', '金色の枠になった', 'きらきら光るようになった'],
+    shop: [0, 15, 40, 80, 140, 220],   // 店の Lv.1〜6 になる人気の合計
+    shopText: ['', '天井に照明が付いた', '床がタイル張りになった', 'ネオンの看板が付いた', 'お客さんが来るようになった', '観葉植物と飾りで、にぎやかになった'],
 };
 // クレーンの景品（景品棚に飾る）
 const PLUSH = {
@@ -24,7 +27,7 @@ function makeDefaultGame() {
     return {
         saveVersion: SAVE_VERSION,
         medals: 100,
-        items: { map: 0, glasses: 0, arm: 0, ball: 0 },
+        pop: { pusher: 0, treasure: 0, hilo: 0, crane: 0 },
         shelf: { bear: 0, rabbit: 0, cat: 0, duck: 0 },
         settings: { appearance: 'system' },
         lastVersion: null,
@@ -73,7 +76,7 @@ function loadGame() {
 function toCount(v) { const n = Math.floor(Number(v)); return Number.isFinite(n) && n > 0 ? n : 0; }
 function sanitizeState() {
     game.medals = toCount(game.medals);
-    Object.keys(DEFAULT_GAME.items).forEach(k => game.items[k] = toCount(game.items[k]));
+    Object.keys(DEFAULT_GAME.pop).forEach(k => game.pop[k] = toCount(game.pop[k]));
     Object.keys(DEFAULT_GAME.shelf).forEach(k => game.shelf[k] = toCount(game.shelf[k]));
     if (!['system', 'light', 'dark'].includes(game.settings.appearance)) game.settings.appearance = 'system';
     ['hilo', 'treasure', 'pusher', 'crane'].forEach(k => { if (game[k] !== null && typeof game[k] !== 'object') game[k] = null; });
@@ -100,16 +103,11 @@ const ICON_PATHS = {
     crane: '<path d="M3 3h18"/><path d="M12 3v6"/><path d="M8 12l4-3 4 3"/><path d="M8 12l-1 5"/><path d="M16 12l1 5"/><path d="M4 21h16"/>',
     flag: '<path d="M5 21V4"/><path d="M5 4h12l-3 4 3 4H5"/>',
     settings: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/>',
-    map: '<path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>',
-    glasses: '<circle cx="6.5" cy="15" r="3.5"/><circle cx="17.5" cy="15" r="3.5"/><path d="M10 15h4M3 15l1.5-7M21 15l-1.5-7"/>',
-    arm: '<path d="M12 2v6M7 8h10"/><path d="M7 8l-3 6 3 5"/><path d="M17 8l3 6-3 5"/>',
-    ball: '<circle cx="12" cy="12" r="9"/><path d="M12 7.5l1.4 2.9 3.1.4-2.3 2.1.6 3.1-2.8-1.5-2.8 1.5.6-3.1-2.3-2.1 3.1-.4z"/>',
     gift: '<path d="M3 8h18v4H3z"/><path d="M5 12v9h14v-9"/><path d="M12 8v13"/><path d="M12 8C10 4 6 4 6 6.5S10 8 12 8M12 8c2-4 6-4 6-1.5S14 8 12 8"/>',
     up: '<path d="M12 19V5"/><path d="M5 12l7-7 7 7"/>',
     down: '<path d="M12 5v14"/><path d="M19 12l-7 7-7-7"/>',
     right: '<path d="M5 12h14"/><path d="M12 5l7 7-7 7"/>',
     check: '<path d="M20 6L9 17l-5-5"/>',
-    eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
     bomb: '<circle cx="11" cy="14" r="7"/><path d="M15 8l3-3M18 5l2 0M18 5l0-2"/>',
     gem: '<path d="M6 3h12l4 6-10 12L2 9z"/><path d="M2 9h20M12 21L8 9l4-6 4 6z"/>',
     coin: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/>',
@@ -165,16 +163,23 @@ function spendMedals(n) {
     updateHeader();
     return true;
 }
-function addItem(k, n = 1) {
-    game.items[k] = (game.items[k] || 0) + n;
-    const it = ITEMS[k];
-    toast(`${icon(it.icon)} <b>${it.name}</b> を手に入れた<br><small>${it.use}</small>`, 3600);
-    saveGame();
+function levelOf(v, th) { let lv = 1; th.forEach((t, i) => { if (v >= t) lv = i + 1; }); return lv; }
+function machineLv(id) { return levelOf(game.pop[id] || 0, POP.machine); }
+function popTotal() { return Object.values(game.pop).reduce((a, b) => a + b, 0); }
+function shopLv() { return levelOf(popTotal(), POP.shop); }
+// 次の Lv までの人気（最大なら null）
+function popNext(v, th) { const i = th.findIndex(t => t > v); return i < 0 ? null : { need: th[i] - v, target: th[i], prev: th[i - 1] }; }
+function addPop(id, n = 1) {
+    const m0 = machineLv(id), s0 = shopLv();
+    game.pop[id] = (game.pop[id] || 0) + n;
+    const m1 = machineLv(id), s1 = shopLv();
+    if (m1 > m0) toast(`<b>${MACHINE_NAMES[id]}</b>の台が改装された（Lv.${m1}）<br><small>${POP.machineText[m1 - 1]}</small>`, 3600);
+    if (s1 > s0) toast(`<b>店が改装された（Lv.${s1}）</b><br><small>${POP.shopText[s1 - 1]}。ホームで見られる</small>`, 4200);
+    applyLooks();
 }
-function useItem(k) {
-    if (!(game.items[k] > 0)) return false;
-    game.items[k]--;
-    return true;
+// 台の Lv をゲームの画面に反映する（CSS の data-lv）
+function applyLooks() {
+    Object.keys(MACHINE_NAMES).forEach(id => { const el = document.getElementById('screen-' + id); if (el) el.dataset.lv = machineLv(id); });
 }
 function updateHeader(gain = false) {
     const el = document.getElementById('medal-count');
