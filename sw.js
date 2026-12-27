@@ -1,6 +1,6 @@
 // ページ類はネットワーク優先（ブラウザの保存分も使わない）。通信できないときだけ保存分を返す。
 const CACHE = 'minigamebox-v6';
-const V = '0.7';   // version.json と同じ版
+const V = '0.8';   // version.json と同じ版
 const FILES = ['./', 'index.html', ...['css/style.css', 'js/version-history.js', 'js/core.js', 'js/hilo.js', 'js/treasure.js', 'js/pusher.js', 'js/crane.js', 'js/app.js', 'version.json', 'icon.svg', 'manifest.webmanifest'].map(f => f + '?v=' + V)];
 
 self.addEventListener('install', (e) => {
