@@ -1,7 +1,7 @@
 // 共通: 版・セーブ・アイコン・メダル・人気（店の改装）・画面の切り替え
 'use strict';
 
-const APP_VERSION = '0.6';
+const APP_VERSION = '0.7';
 const SAVE_KEY = 'minigamebox_save';
 const SAVE_VERSION = 2;
 
@@ -84,7 +84,7 @@ function sanitizeState() {
 }
 
 function fullReset() {
-    if (!confirm('すべてのデータを消して最初からにしますか？（元に戻せません）')) return;
+    if (!confirm('すべてのデータを消して最初からにしますか？ 元に戻せません。')) return;
     resetting = true;
     [SAVE_KEY, SAVE_KEY + '_corrupted'].forEach(k => { try { localStorage.removeItem(k); } catch (e) { } });
     location.reload();
@@ -146,7 +146,14 @@ function toast(msg, ms = 2400) {
     const el = document.createElement('div');
     el.className = 'toast';
     el.innerHTML = msg;
-    box.appendChild(el);
+    // ポップオーバーにして出し直すと、開いているダイアログより手前に出る
+    if (box.showPopover) {
+        box.appendChild(el);
+        try { box.hidePopover(); box.showPopover(); } catch (e) { }
+    } else {
+        const dlg = [...document.querySelectorAll('dialog[open]')].pop();
+        if (dlg) { el.classList.add('in-dialog'); dlg.appendChild(el); } else box.appendChild(el);
+    }
     setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 400); }, ms);
 }
 
@@ -158,7 +165,7 @@ function addMedals(n) {
     updateHeader(true);
 }
 function spendMedals(n) {
-    if (game.medals < n) { toast(`メダルが足りません（${n} 枚いります）`); return false; }
+    if (game.medals < n) { toast(`メダルが足りません。${n} 枚いります`); return false; }
     game.medals -= n;
     updateHeader();
     return true;
@@ -173,8 +180,8 @@ function addPop(id, n = 1) {
     const m0 = machineLv(id), s0 = shopLv();
     game.pop[id] = (game.pop[id] || 0) + n;
     const m1 = machineLv(id), s1 = shopLv();
-    if (m1 > m0) toast(`<b>${MACHINE_NAMES[id]}</b>の台が改装された（Lv.${m1}）<br><small>${POP.machineText[m1 - 1]}</small>`, 3600);
-    if (s1 > s0) toast(`<b>店が改装された（Lv.${s1}）</b><br><small>${POP.shopText[s1 - 1]}。ホームで見られる</small>`, 4200);
+    if (m1 > m0) toast(`<b>${MACHINE_NAMES[id]}</b>の台が Lv.${m1} に改装された<br><small>${POP.machineText[m1 - 1]}</small>`, 3600);
+    if (s1 > s0) toast(`<b>店が Lv.${s1} に改装された</b><br><small>${POP.shopText[s1 - 1]}。ホームで見られる</small>`, 4200);
     applyLooks();
 }
 // 台の Lv をゲームの画面に反映する（CSS の data-lv）

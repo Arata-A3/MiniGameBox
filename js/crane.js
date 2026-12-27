@@ -57,8 +57,8 @@ const Crane = (() => {
             <canvas id="cr-canvas" class="crane-canvas" aria-label="クレーンの箱を上から見たところ"></canvas>
             <p id="cr-msg" class="msg" aria-live="polite"></p>
             <div class="row2">
-                <button id="cr-x" class="btn big" aria-label="横へ動かす（押している間）">${icon('right')} 横へ<small>押している間</small></button>
-                <button id="cr-y" class="btn big" aria-label="奥へ動かす（押している間）">${icon('up')} 奥へ<small>押している間</small></button>
+                <button id="cr-x" class="btn big" aria-label="押している間、横へ動かす">${icon('right')} 横へ<small>押している間</small></button>
+                <button id="cr-y" class="btn big" aria-label="押している間、奥へ動かす">${icon('up')} 奥へ<small>押している間</small></button>
             </div>
             <div id="cr-actions" class="actions"></div>
         </div>

@@ -32,6 +32,8 @@
 - `js/pusher.js` `js/treasure.js` `js/hilo.js` `js/crane.js` 各台
 - `js/app.js` ホーム（店の絵、台の一覧、景品棚）、設定、起動
 - `version.json` 版と変更の記録（画面の下の版を押すと見られる）
+- `js/version-history.js` 変更の記録の一覧（uirules スキルの部品）
 - `sw.js` `manifest.webmanifest` ホーム画面に追加して使うためのもの
+- `tests/run.mjs` 自動テスト。`node tests/run.mjs` で流す（Node 22 以上と Chrome が要る）
 
 遊んだ記録はブラウザの localStorage（`minigamebox_save`）に自動で保存される。

@@ -117,7 +117,7 @@ const Pusher = (() => {
                 <div><span class="lbl">台の上</span><b id="pu-count">0</b> 枚</div>
             </div>
             <canvas id="pu-canvas" class="pusher-canvas" aria-label="メダル落としの台。押した位置の真上からメダルが入る"></canvas>
-            <p class="msg">台を押すと、その横の位置からメダルが 1 枚入る（押し続けると続けて入る）。手前に落ちたら獲得、横に落ちたらはずれ。</p>
+            <p class="msg">台を押すと、その横の位置からメダルが 1 枚入る。押し続けると続けて入る。手前に落ちたら獲得、横に落ちたらはずれ。</p>
         </div>`;
         el = { canvas: root.querySelector('#pu-canvas'), drops: root.querySelector('#pu-drops'), count: root.querySelector('#pu-count') };
         el.canvas.addEventListener('pointerdown', (e) => {
@@ -236,6 +236,6 @@ const Pusher = (() => {
         if (s) s.medals.forEach(m => { m.x = Math.round(m.x * 10) / 10; m.y = Math.round(m.y * 10) / 10; });
     }
 
-    return { init, enter, leave, title: 'メダル落とし', _step: step, _newState: newState, _drop: drop, _setX: (x) => pointerX = x };
+    return { init, enter, leave, title: 'メダル落とし', popEvery: POP_EVERY, _step: step, _newState: newState, _drop: drop, _setX: (x) => pointerX = x };
 })();
 registerScreen('pusher', Pusher);

@@ -34,7 +34,7 @@ const Treasure = (() => {
             <div id="tr-actions" class="actions"></div>
         </div>
         <div class="panel">
-            <p class="hint">数字は、まわり 8 マスにある罠の数。「旗」を押してからマスを押すと、罠だと思うマスに印を付けられる（パソコンは右クリックでも）。罠以外を全部開けると、おまけ ${CLEAR_BONUS} 枚。</p>
+            <p class="hint">数字は、まわり 8 マスにある罠の数。「旗」を押してからマスを押すと、罠だと思うマスに印を付けられる。パソコンは右クリックでも付けられる。罠以外を全部開けると、おまけ ${CLEAR_BONUS} 枚。</p>
         </div>`;
         el = { grid: root.querySelector('#tr-grid'), loot: root.querySelector('#tr-loot'), msg: root.querySelector('#tr-msg'), actions: root.querySelector('#tr-actions'), flag: root.querySelector('#tr-flag') };
         el.grid.addEventListener('click', (e) => { const c = e.target.closest('.cell'); if (c) onCell(Number(c.dataset.i), false); });
@@ -54,7 +54,7 @@ const Treasure = (() => {
     function startRound() {
         const s = st();
         if (!spendMedals(FEE)) return;
-        game.treasure = { phase: 'play', cells: Array.from({ length: COLS * ROWS }, () => ({ trap: false, gem: 0, open: false, flag: false })), generated: false, loot: 0, flagMode: false, msg: 'どこか 1 マス開けてみよう（最初の 1 マスとそのまわりに罠はない）' };
+        game.treasure = { phase: 'play', cells: Array.from({ length: COLS * ROWS }, () => ({ trap: false, gem: 0, open: false, flag: false })), generated: false, loot: 0, flagMode: false, msg: 'どこか 1 マス開けてみよう。最初の 1 マスとそのまわりに罠はない' };
         addPop('treasure');
         render(); saveGame();
     }
@@ -143,7 +143,7 @@ const Treasure = (() => {
         // ボタン
         let a = '';
         if (s.phase === 'play') {
-            a += `<button class="btn primary wide" data-act="cash" ${s.generated ? '' : 'disabled'}>${icon('check')} 引き上げる（${s.loot} 枚）</button>`;
+            a += `<button class="btn primary wide" data-act="cash" ${s.generated ? '' : 'disabled'}>${icon('check')} ${s.loot} 枚持って引き上げる</button>`;
         } else {
             a += `<button class="btn primary wide" data-act="start" ${game.medals < FEE ? 'disabled' : ''}>${medalIcon()} ${FEE} 枚で${s.phase === 'over' ? 'もう一度' : 'はじめる'}</button>`;
         }

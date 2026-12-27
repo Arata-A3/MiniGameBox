@@ -57,7 +57,7 @@ const Hilo = (() => {
         <div class="panel">
             <h3 class="sub">山に残っているカード</h3>
             <div id="hilo-remain" class="remain-grid"></div>
-            <p class="hint">同じ数のカードが出たら引き分け（そのまま続く）。残りのカードを見て、上と下のどちらが出やすいか考えよう。</p>
+            <p class="hint">同じ数のカードが出たら引き分けで、そのまま続く。残りのカードを見て、上と下のどちらが出やすいか考えよう。</p>
         </div>`;
         el = {
             cur: root.querySelector('#hilo-cur'), next: root.querySelector('#hilo-next'),
@@ -91,7 +91,7 @@ const Hilo = (() => {
                 <button class="btn big" data-act="hi" ${fh ? '' : 'disabled'}>${icon('up')} 上<small>${fh ? '×' + fh.toFixed(2) : '残りなし'}</small></button>
                 <button class="btn big" data-act="lo" ${fl ? '' : 'disabled'}>${icon('down')} 下<small>${fl ? '×' + fl.toFixed(2) : '残りなし'}</small></button>
             </div>`;
-            html += `<button class="btn wide" data-act="cash" ${s.streak > 0 ? '' : 'disabled'}>${icon('check')} 降りる（${Math.floor(s.pot)} 枚もらう）</button>`;
+            html += `<button class="btn wide" data-act="cash" ${s.streak > 0 ? '' : 'disabled'}>${icon('check')} 降りて ${Math.floor(s.pot)} 枚もらう</button>`;
         }
         el.actions.innerHTML = html;
         renderRemain();
@@ -153,7 +153,7 @@ const Hilo = (() => {
                 s.pot *= f; s.streak++; s.current = next;
                 s.msg = `当たり！ ${s.streak} 連続。配当は ${Math.floor(s.pot)} 枚`;
             } else {
-                s.msg = `はずれ…（${RANKS[next.r]} だった）。${Math.floor(s.pot)} 枚の配当はなくなった`;
+                s.msg = `はずれ…。${RANKS[next.r]} だった。${Math.floor(s.pot)} 枚の配当はなくなった`;
                 s.phase = 'result'; s.last = next; s.current = prev; s.pot = 0;
                 render(); saveGame(); return;
             }
@@ -166,7 +166,7 @@ const Hilo = (() => {
         const s = st();
         const got = Math.floor(s.pot);
         addMedals(got);
-        s.msg = `${reason ? reason + '、' : ''}降りて ${got} 枚もらった（${s.streak} 連続）`;
+        s.msg = `${reason ? reason + '、' : ''}${s.streak} 連続で降りて ${got} 枚もらった`;
         s.phase = 'result'; s.last = null;
         render(); saveGame();
     }
